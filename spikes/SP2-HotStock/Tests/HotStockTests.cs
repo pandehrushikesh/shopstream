@@ -47,7 +47,7 @@ public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper out
 
     [Theory]
     [MemberData(nameof(Strategies))]
-    public async Task Paced_500_reservations_per_second_on_one_product(string code)
+    public async Task Paced_500_reservations_per_second_on_one_product_is_recorded(string code)
     {
         const int initial = 10_000_000;
         var (strategy, product) = await NewProductAsync(code, initial);
@@ -59,8 +59,10 @@ public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper out
 
         await AssertConsistentAsync(strategy, product, initial);
         result.Errors.Should().Be(0);
-        result.Dropped.Should().Be(0, "the strategy must keep up with 500 attempts per second without a backlog");
-        result.ReservedPerSecond.Should().BeGreaterThanOrEqualTo(475, "E1 SP-2: sustain 500 reservations per second on one product (95% tolerance for ramp-up)");
+
+        // The E1 criterion is a finding, not a test failure: a strategy that cannot keep up is a result of the spike.
+        var meets = result.Dropped == 0 && result.ReservedPerSecond >= 475;
+        env.Note($"{strategy.Name}: 500/s criterion {(meets ? "MET" : "NOT MET")} ({result.ReservedPerSecond:F0} reserved/s, {result.Dropped} attempts dropped, p95 {result.P95Ms:F1} ms).");
     }
 
     [Theory]
@@ -99,25 +101,68 @@ public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper out
     public async Task Redis_counter_loss_midway_oversell_is_bounded_by_the_reservations_in_flight()
     {
         const int initial = 2_000;
-        var (strategy, product) = await NewProductAsync("C", initial);
-        await using var _ = strategy;
+        const int trials = 20;
+        var oversoldPerTrial = new List<int>();
 
-        // Lose the counter after half the stock is sold (a Redis restart without persistence, a failover that lost writes).
-        async Task LoseCounterAtHalfway()
+        for (var trial = 0; trial < trials; trial++)
         {
-            while (await Schema.ReservedUnitsAsync(env.Ds, product) < initial / 2) await Task.Delay(5);
-            await env.Redis.GetDatabase().KeyDeleteAsync($"stock:{product:N}");
+            var (strategy, product) = await NewProductAsync("C", initial);
+            await using var _ = strategy;
+            var p = product;
+
+            // Lose the counter after half the stock is sold (a Redis restart without persistence, a failover that lost writes).
+            async Task LoseCounterAtHalfway()
+            {
+                while (await Schema.ReservedUnitsAsync(env.Ds, p) < initial / 2) await Task.Delay(1);
+                await env.Redis.GetDatabase().KeyDeleteAsync($"stock:{p:N}");
+            }
+
+            var result = await Load.ClosedLoopAsync(strategy, env.Ds, product, "C: counter lost at 50%", Workers,
+                TimeSpan.FromSeconds(60), stopAfterRejects: 300, sideEffect: LoseCounterAtHalfway);
+            if (trial == 0) env.Record(result);
+
+            var reserved = await Schema.ReservedUnitsAsync(env.Ds, product);
+            oversoldPerTrial.Add(Math.Max(0, reserved - initial));
         }
 
-        var result = await Load.ClosedLoopAsync(strategy, env.Ds, product, "C: counter lost at 50%", Workers,
-            TimeSpan.FromSeconds(60), stopAfterRejects: 1_000, sideEffect: LoseCounterAtHalfway);
+        output.WriteLine($"C counter loss, oversold units per trial: {string.Join(", ", oversoldPerTrial)}");
+        env.Note($"C counter loss at 50%, {trials} trials with {Workers} workers: oversold units per trial = [{string.Join(", ", oversoldPerTrial)}], max {oversoldPerTrial.Max()}.");
+
+        oversoldPerTrial.Max().Should().BeLessThanOrEqualTo(Workers * 2, "only reservations granted by Redis but not yet in the ledger can be forgotten by the rebuild");
+    }
+
+    [Fact]
+    public async Task A_ceiling_is_commit_latency_not_lock_logic()
+    {
+        // Hypothesis: with one hot row, each reservation holds the row lock until its transaction commits (a disk flush),
+        // so reservations per second is about 1 / commit time. If so, durable commit time on the target disk decides A's ceiling.
+        var a = new SingleRowStrategy(env.Ds);
+        var product = Guid.NewGuid();
+        await a.SeedAsync(product, 1_000_000);
+
+        var sequential = new List<double>();
+        for (var i = 0; i < 200; i++)
+        {
+            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            await a.ReserveAsync(product, Guid.NewGuid(), 1, CancellationToken.None);
+            sequential.Add(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+        }
+        sequential.Sort();
+        var p50 = sequential[sequential.Count / 2];
+
+        // Diagnostic only: the same strategy with the flush not awaited. Never acceptable for stock (a crash could lose reservations).
+        var fastCs = new Npgsql.NpgsqlConnectionStringBuilder(env.ConnectionString) { Options = "-c synchronous_commit=off", MaxPoolSize = 150 }.ConnectionString;
+        await using var fastDs = Npgsql.NpgsqlDataSource.Create(fastCs);
+        var fast = new SingleRowStrategy(fastDs);
+        var product2 = Guid.NewGuid();
+        await fast.SeedAsync(product2, 10_000_000);
+
+        var result = await Load.ClosedLoopAsync(fast, fastDs, product2, "A diagnostic: synchronous_commit=off (never for production)", Workers, TimeSpan.FromSeconds(15));
         env.Record(result);
+        env.Note($"A: one reservation alone takes p50 {p50:F1} ms (about {1000 / p50:F0}/s if serialised). With synchronous_commit=off the same strategy does {result.ReservedPerSecond:F0}/s.");
+        output.WriteLine(result.ToString());
 
-        var reserved = await Schema.ReservedUnitsAsync(env.Ds, product);
-        var oversold = Math.Max(0, reserved - initial);
-        output.WriteLine($"C after counter loss: reserved {reserved} of {initial}, oversold {oversold} (workers in flight: {Workers})");
-        env.Note($"C counter loss at 50%: {reserved} reserved of {initial}, oversold {oversold} (bound: {Workers} workers in flight).");
-
-        oversold.Should().BeLessThanOrEqualTo(Workers * 2, "only reservations granted by Redis but not yet in the ledger can be forgotten by the rebuild");
+        var ledger = await Schema.ReservedUnitsAsync(env.Ds, product2);
+        ledger.Should().Be(result.Reserved);
     }
 }

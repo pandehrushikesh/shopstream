@@ -15,6 +15,7 @@ public sealed class HotStockEnvironment : IAsyncLifetime
     private readonly ConcurrentQueue<string> _rows = new();
 
     public NpgsqlDataSource Ds { get; private set; } = null!;
+    public string ConnectionString { get; private set; } = null!;
     public IConnectionMultiplexer Redis { get; private set; } = null!;
 
     /// <summary>Seconds for the timed scenarios. Default 20. Use 300 for the five-minute run that E1 describes: SP2_SECONDS=300.</summary>
@@ -25,6 +26,7 @@ public sealed class HotStockEnvironment : IAsyncLifetime
     {
         await Task.WhenAll(_pg.StartAsync(), _redis.StartAsync());
         var cs = new NpgsqlConnectionStringBuilder(_pg.GetConnectionString()) { MaxPoolSize = 150 }.ConnectionString;
+        ConnectionString = cs;
         Ds = NpgsqlDataSource.Create(cs);
         Redis = await ConnectionMultiplexer.ConnectAsync(_redis.GetConnectionString());
         await Schema.CreateAsync(Ds);
