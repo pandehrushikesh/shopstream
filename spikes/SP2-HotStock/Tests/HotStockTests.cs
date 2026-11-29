@@ -5,7 +5,7 @@ namespace ShopStream.Spike.HotStock.Tests;
 
 public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper output) : IClassFixture<HotStockEnvironment>
 {
-    public static IEnumerable<object[]> Strategies => [["A"], ["B"], ["C"], ["D"]];
+    public static IEnumerable<object[]> Strategies => [["A"], ["A2"], ["B"], ["C"], ["D"]];
 
     private const int Workers = 64;
 
@@ -132,10 +132,10 @@ public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper out
     }
 
     [Fact]
-    public async Task A_ceiling_is_commit_latency_not_lock_logic()
+    public async Task A_diagnostic_does_the_disk_flush_set_the_ceiling()
     {
-        // Hypothesis: with one hot row, each reservation holds the row lock until its transaction commits (a disk flush),
-        // so reservations per second is about 1 / commit time. If so, durable commit time on the target disk decides A's ceiling.
+        // Hypothesis 1: the disk flush at commit, with the row lock held, sets the ceiling. Test: same strategy with the flush not awaited.
+        // (First run: it did not move the figure, 211/s against 200/s. Kept so the evidence stays reproducible.)
         var a = new SingleRowStrategy(env.Ds);
         var product = Guid.NewGuid();
         await a.SeedAsync(product, 1_000_000);
@@ -163,6 +163,24 @@ public sealed class HotStockTests(HotStockEnvironment env, ITestOutputHelper out
         output.WriteLine(result.ToString());
 
         var ledger = await Schema.ReservedUnitsAsync(env.Ds, product2);
+        ledger.Should().Be(result.Reserved);
+    }
+
+    [Fact]
+    public async Task A2_diagnostic_flush_not_awaited_shows_what_is_left()
+    {
+        // Diagnostic only: A2 with synchronous_commit=off. If it jumps, the flush at commit matters for A2. Never acceptable for stock.
+        var fastCs = new Npgsql.NpgsqlConnectionStringBuilder(env.ConnectionString) { Options = "-c synchronous_commit=off", MaxPoolSize = 150 }.ConnectionString;
+        await using var fastDs = Npgsql.NpgsqlDataSource.Create(fastCs);
+        var fast = new SingleStatementStrategy(fastDs);
+        var product = Guid.NewGuid();
+        await fast.SeedAsync(product, 10_000_000);
+
+        var result = await Load.ClosedLoopAsync(fast, fastDs, product, "A2 diagnostic: synchronous_commit=off (never for production)", Workers, TimeSpan.FromSeconds(15));
+        env.Record(result);
+        output.WriteLine(result.ToString());
+
+        var ledger = await Schema.ReservedUnitsAsync(env.Ds, product);
         ledger.Should().Be(result.Reserved);
     }
 }

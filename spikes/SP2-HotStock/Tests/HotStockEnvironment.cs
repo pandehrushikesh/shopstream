@@ -44,6 +44,7 @@ public sealed class HotStockEnvironment : IAsyncLifetime
     public IStockStrategy Create(string code) => code switch
     {
         "A" => new SingleRowStrategy(Ds),
+        "A2" => new SingleStatementStrategy(Ds),
         "B" => new BucketStrategy(Ds, 8),
         "C" => new RedisCounterStrategy(Ds, Redis),
         "D" => new SingleWriterStrategy(Ds),
