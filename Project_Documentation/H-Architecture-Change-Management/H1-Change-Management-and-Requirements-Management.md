@@ -66,7 +66,7 @@ Consequences, stated openly so they are not forgotten:
 | CH-004 | 2026-10-25 | H-T3: SP-3 result contradicts the implicit assumption that client timeouts bound a store call | Simplification | Production limiter gets a call-site deadline and a half-open breaker. D4 4.1 text (fail-safe, local = global / N) is unchanged and confirmed | SP-3 RESULTS.md, A5 (R-28) |
 | CH-005 | 2026-10-25 | Sponsor decision: keep an Interview Companion (three Word documents) as part of the evidence trail | Simplification | Updating the companion documents becomes part of closing each gate (G1 definition of done, item 8). Documents live in `Interview-Companion/` | G1, 00-Index |
 | CH-006 | 2026-11-29 | H-T3: SP-1 measured 195 msg/s against the E1 smoke criterion of 500 | Simplification | Smoke floor lowered to 100 msg/s. It is a sanity check, not a capacity claim. Capacity stays with T-3. MassTransit v8 kept | E1 (SP-1), SP-1 RESULTS.md, ADR-007 |
-| CH-007 | 2026-11-29 | H-T3: SP-2 resolves the choice deferred in C1 section 7 and contradicts the assumption that a transaction around one row is good enough | Incremental | ADR-009 (proposed): one atomic statement on one row, escalation to single writer, Redis counter rejected. Needs sponsor approval | C1 section 7, ADR-009, SP-2 RESULTS.md, A5 (R-11, R-29), G2 |
+| CH-007 | 2026-11-29 | H-T3: SP-2 resolves the choice deferred in C1 section 7 and contradicts the assumption that a transaction around one row is good enough | Incremental | ADR-009 (accepted 2026-11-29): one atomic statement on one row, escalation to single writer, Redis counter rejected. Sponsor approved | C1 section 7, ADR-009, SP-2 RESULTS.md, A5 (R-11, R-29), G2 |
 
 (Earlier changes C-01 to C-05 are recorded in B6.)
 

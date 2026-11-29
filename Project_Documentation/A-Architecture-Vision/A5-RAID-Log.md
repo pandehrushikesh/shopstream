@@ -22,7 +22,7 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | R-07 | Migration from the monolith disrupts live trading | Medium | High | Incremental migration with a strangler approach in Phase F. Rollback paths | Lead Architect |
 | R-08 | Earlier code spike is treated as final design | Medium | Medium | ADRs marked Provisional. Index states its status | Lead Architect |
 | R-09 | Business rules (reservation time, price snapshot, per-customer limit) are wrong for real trading | Low | Medium | Confirmed by sponsor on 2026-10-24. Revisit if real trading data contradicts them | Product owner |
-| R-11 | Hot-item stock contention limits flash-sale throughput | Medium | High | SP-2 (2026-11-29): one atomic statement on one row, 1,447/s measured against 500/s needed, ADR-009 (proposed). Production proof in T-3 | Team T3 |
+| R-11 | Hot-item stock contention limits flash-sale throughput | Medium | High | SP-2 (2026-11-29): one atomic statement on one row, 1,447/s measured against 500/s needed, ADR-009 (accepted 2026-11-29). Production proof in T-3 | Team T3 |
 | R-12 | Saga races produce wrong order states | Medium | High | Rules in C4 section 8, failure-injection tests. SP-1: 10 tests pass (duplicates, out-of-order, restart, crash). Carry into WP-09 | Team T2 |
 | R-13 | Too many database engines for four teams | Medium | Medium | Justify each engine in Phase D. Consider consolidation | Lead Architect |
 | R-14 | Running on an unsupported runtime or library | Medium | High | TP-6, REQ-35, lifecycle watchlist (D2) | Lead Architect |

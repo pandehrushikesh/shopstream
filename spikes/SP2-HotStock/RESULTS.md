@@ -4,7 +4,7 @@
 |---|---|
 | Spike | SP-2 (E1 section 3). Risk R-11, requirement REQ-23 |
 | Date | 2026-11-29 |
-| Outcome | **Pass.** Recommend **A2, one atomic statement on one stock row**, in plain PostgreSQL. Recorded as ADR-009 (proposed) |
+| Outcome | **Pass.** Recommend **A2, one atomic statement on one stock row**, in plain PostgreSQL. Recorded as ADR-009 (accepted 2026-11-29) |
 | Tests | 19 of 19 pass (third run). Raw figures: `last-run.md` |
 | Environment | One developer laptop, 16 CPUs, Docker Desktop on WSL2. Load generator, PostgreSQL 16 and Redis 7 on the same machine. Compare strategies with each other. Do not read absolute figures as production capacity |
 | Run length | 20 s per scenario, not the 5 minutes in E1. Set `SP2_SECONDS=300` for the long run (not done) |
@@ -45,7 +45,7 @@ Every run checked the ledger: reserved units never exceeded the starting stock, 
 
 ## Decision
 
-1. **A2 for stock reservation** (ADR-009, proposed). One statement: conditional update plus ledger insert, plain PostgreSQL, no extra component.
+1. **A2 for stock reservation** (ADR-009, accepted). One statement: conditional update plus ledger insert, plain PostgreSQL, no extra component.
 2. **Escalation to D** for any product whose measured sustained reservation rate passes about half of A2's measured ceiling (roughly 700/s on this machine, to be re-measured on target hardware in T-3). Same port, same ledger.
 3. **Rejected for now:** C (oversells after counter loss), B (slower than A2, more complexity).
 4. **Assumption D4 (200 reservations/s per Inventory instance, 500/s total, 3 instances):** unchanged. The hot product is capped by the database row, not by the instance count. Measured 1,447/s for one product on a laptop.

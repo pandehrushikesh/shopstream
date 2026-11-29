@@ -1,6 +1,6 @@
 # ADR-009: Hot-item stock reservation by one atomic statement on one row
 
-- **Status:** Proposed (for sponsor decision). Evidence: SP-2, 2026-11-29
+- **Status:** Accepted (sponsor decision, 2026-11-29). Evidence: SP-2
 - **Date:** 2026-11-29
 - **Reference:** `Project_Documentation/C-Information-Systems-Architecture/C1 section 7`, `E1 SP-2`, `spikes/SP2-HotStock/RESULTS.md`
 

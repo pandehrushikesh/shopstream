@@ -91,7 +91,7 @@ A flash sale directs up to 500 orders per second at a handful of products, possi
 
 Phase C requirement: Inventory must support one of these with **proof by load test in Phase D** (R-03). The choice is deferred, not forgotten.
 
-**Update 2026-11-29 (SP-2, ADR-009 proposed):** a single atomic statement on one row (conditional decrement plus ledger insert) measured 1,447 reservations/s on one product against the 500/s need. Single-writer queue is the escalation path. A Redis counter was rejected (oversells after counter loss).
+**Update 2026-11-29 (SP-2, ADR-009 accepted):** a single atomic statement on one row (conditional decrement plus ledger insert) measured 1,447 reservations/s on one product against the 500/s need. Single-writer queue is the escalation path. A Redis counter was rejected (oversells after counter loss).
 
 ## 8. Data classification and handling
 
