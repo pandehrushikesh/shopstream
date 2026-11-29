@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System.Text;
 using Npgsql;
 using ShopStream.Spike.Messaging;
 using Testcontainers.PostgreSql;
@@ -13,8 +14,9 @@ namespace ShopStream.Spike.Messaging.Tests;
 /// <summary>One PostgreSQL and one RabbitMQ container for the whole test class. Each test gets its own database and virtual host.</summary>
 public sealed class SpikeEnvironment : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _pg = new PostgreSqlBuilder().WithImage("postgres:16").Build();
-    private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder().WithImage("rabbitmq:3.13-management").Build();
+    private const string BrokerUser = "spike";
+    private readonly PostgreSqlContainer _pg = new PostgreSqlBuilder().WithImage("postgres:16").WithCommand("-c", "max_connections=300").Build();
+    private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder().WithImage("rabbitmq:3.13-management").WithUsername(BrokerUser).WithPassword(BrokerUser).Build();
 
     public async Task InitializeAsync() => await Task.WhenAll(_pg.StartAsync(), _rabbit.StartAsync());
 
@@ -36,29 +38,31 @@ public sealed class SpikeEnvironment : IAsyncLifetime
             await create.ExecuteNonQueryAsync();
         }
 
-        var connectionString = new NpgsqlConnectionStringBuilder(_pg.GetConnectionString()) { Database = name }.ConnectionString;
+        var connectionString = new NpgsqlConnectionStringBuilder(_pg.GetConnectionString()) { Database = name, MaxPoolSize = 40 }.ConnectionString;
 
         var optionsBuilder = new DbContextOptionsBuilder<SpikeDbContext>().UseNpgsql(connectionString);
         await using (var db = new SpikeDbContext(optionsBuilder.Options))
             await db.Database.EnsureCreatedAsync();
 
         var add = await _rabbit.ExecAsync(["rabbitmqctl", "add_vhost", name]);
-        var perm = await _rabbit.ExecAsync(["rabbitmqctl", "set_permissions", "-p", name, "guest", ".*", ".*", ".*"]);
+        var perm = await _rabbit.ExecAsync(["rabbitmqctl", "set_permissions", "-p", name, BrokerUser, ".*", ".*", ".*"]);
         if (add.ExitCode != 0 || perm.ExitCode != 0)
             throw new InvalidOperationException($"Could not create virtual host: {add.Stderr} {perm.Stderr}");
 
-        return new Deployment(connectionString, new SpikeMessagingOptions
+        return new Deployment(connectionString, async args => (await _rabbit.ExecAsync(args)).Stdout, new SpikeMessagingOptions
         {
             PostgresConnectionString = connectionString,
             RabbitHost = _rabbit.Hostname,
             RabbitPort = _rabbit.GetMappedPublicPort(5672),
             VirtualHost = name,
+            User = BrokerUser,
+            Password = BrokerUser,
         });
     }
 }
 
 /// <summary>A database and a broker virtual host. Several hosts can run against it one after another (restart tests).</summary>
-public sealed class Deployment(string connectionString, SpikeMessagingOptions options)
+public sealed class Deployment(string connectionString, Func<string[], Task<string>> rabbitCtl, SpikeMessagingOptions options)
 {
     public async Task<RunningHost> StartAsync(ScenarioControl control, bool runOutboxDelivery = true)
     {
@@ -68,7 +72,42 @@ public sealed class Deployment(string connectionString, SpikeMessagingOptions op
 
         var host = builder.Build();
         await host.StartAsync();
-        return new RunningHost(host);
+        return new RunningHost(host) { Diagnose = DumpAsync };
+    }
+
+
+    /// <summary>Everything that helps to see where a message went: database tables and broker queues.</summary>
+    public async Task<string> DumpAsync()
+    {
+        var sb = new StringBuilder();
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        foreach (var table in new[] { "OrderState", "OutboxMessage", "InboxState", "OutboxState" })
+        {
+            sb.AppendLine($"-- {table}");
+            try
+            {
+                await using var command = new NpgsqlCommand($"SELECT * FROM \"{table}\" LIMIT 30", connection);
+                await using var reader = await command.ExecuteReaderAsync();
+                var header = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName);
+                sb.AppendLine("   " + string.Join(" | ", header));
+                while (await reader.ReadAsync())
+                {
+                    var values = Enumerable.Range(0, reader.FieldCount).Select(i =>
+                    {
+                        var text = reader.IsDBNull(i) ? "null" : reader.GetValue(i).ToString() ?? "";
+                        return text.Length > 40 ? text[..40] + "..." : text;
+                    });
+                    sb.AppendLine("   " + string.Join(" | ", values));
+                }
+            }
+            catch (Exception ex) { sb.AppendLine("   (" + ex.Message + ")"); }
+        }
+
+        sb.AppendLine("-- RabbitMQ queues (name, messages, consumers)");
+        sb.AppendLine(await rabbitCtl(["rabbitmqctl", "list_queues", "-p", options.VirtualHost, "name", "messages", "consumers"]));
+        return sb.ToString();
     }
 
     public async Task<long> CountOutboxMessagesAsync()
@@ -83,6 +122,8 @@ public sealed class Deployment(string connectionString, SpikeMessagingOptions op
 /// <summary>One running application instance. Disposing it stops the bus, like a process exit.</summary>
 public sealed class RunningHost(IHost host) : IAsyncDisposable
 {
+    public Func<Task<string>>? Diagnose { get; init; }
+
     /// <summary>Publishes through the transactional outbox: the message is stored in the database and then delivered.</summary>
     public async Task PublishAsync<T>(T message, Guid? messageId = null) where T : class
     {
@@ -126,7 +167,8 @@ public sealed class RunningHost(IHost host) : IAsyncDisposable
             if (last == state) return;
             await Task.Delay(100);
         }
-        throw new Xunit.Sdk.XunitException($"Order {orderId} did not reach '{state}' in time. Last state: {last ?? "(no saga instance)"}");
+        var dump = Diagnose is null ? "" : "\n" + await Diagnose();
+        throw new Xunit.Sdk.XunitException($"Order {orderId} did not reach '{state}' in time. Last state: {last ?? "(no saga instance)"}{dump}");
     }
 
     public async ValueTask DisposeAsync()

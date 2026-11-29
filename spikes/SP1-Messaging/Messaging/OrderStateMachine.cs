@@ -25,7 +25,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 
     public OrderStateMachine()
     {
-        InstanceState(x => x.CurrentState, Received, AwaitingPayment, Confirmed, Cancelled);
+        InstanceState(x => x.CurrentState);   // string state: names come from the State properties above
 
         Event(() => OnPlaced, x => x.CorrelateById(m => m.Message.OrderId));
         Event(() => OnStockReserved, x => x.CorrelateById(m => m.Message.OrderId));

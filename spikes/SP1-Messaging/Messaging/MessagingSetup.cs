@@ -1,4 +1,6 @@
+using System.Data;
 using MassTransit;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,6 +40,9 @@ public static class MessagingSetup
                 .EntityFrameworkRepository(r =>
                 {
                     r.ConcurrencyMode = ConcurrencyMode.Pessimistic;
+                    // FOR UPDATE waits for the lock. Under a snapshot isolation level PostgreSQL then fails with 40001
+                    // instead of re-reading the row. Read committed is the correct level for pessimistic locking.
+                    r.IsolationLevel = IsolationLevel.ReadCommitted;
                     r.LockStatementProvider = new PostgresLockStatementProvider();
                     r.ExistingDbContext<SpikeDbContext>();
                 });
@@ -54,6 +59,7 @@ public static class MessagingSetup
             x.AddEntityFrameworkOutbox<SpikeDbContext>(o =>
             {
                 o.UsePostgres();
+                o.IsolationLevel = IsolationLevel.ReadCommitted;
                 o.DuplicateDetectionWindow = TimeSpan.FromMinutes(30);
                 o.QueryDelay = TimeSpan.FromMilliseconds(100);
                 o.QueryMessageLimit = 500;
@@ -63,8 +69,17 @@ public static class MessagingSetup
                 });
             });
 
+            // The bus outbox only covers publishes made from DI scopes (controllers, tests). Receive endpoints need the
+            // consume-side inbox/outbox applied explicitly: it records InboxState per MessageId+consumer (duplicate
+            // detection) and holds everything a consumer/saga publishes until its transaction commits.
+            x.AddConfigureEndpointsCallback((context, name, cfg) =>
+            {
+                cfg.UseEntityFrameworkOutbox<SpikeDbContext>(context);
+            });
+
             x.UsingRabbitMq((context, cfg) =>
             {
+                cfg.PrefetchCount = 64;
                 cfg.Host(options.RabbitHost, options.RabbitPort, options.VirtualHost, h =>
                 {
                     h.Username(options.User);
