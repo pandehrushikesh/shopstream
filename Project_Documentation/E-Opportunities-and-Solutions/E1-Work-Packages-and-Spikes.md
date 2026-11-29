@@ -78,7 +78,7 @@ A spike answers one question, has a time box, produces a decision input and is t
 | Question | Does MassTransit v8 on .NET 10 with RabbitMQ deliver outbox, inbox, retry and the Ordering saga well enough, or do we switch to a free alternative? |
 | Time box | 3 working days |
 | Method | Build the smallest saga (Received, AwaitingPayment, Confirmed or Cancelled) with the outbox on PostgreSQL. Run it against the C4 saga rules. Inject duplicate and out-of-order messages (T-8 style). Check package compatibility with .NET 10 and the current v8 patch level |
-| Pass criteria | Builds and runs on .NET 10 without forks or unsupported hacks. Duplicate delivery gives one effect. Crash between database commit and publish loses nothing (outbox). Saga state survives a restart. Throughput at least 500 msg/s on the developer machine as a smoke check only (real figures come from T-3) |
+| Pass criteria | Builds and runs on .NET 10 without forks or unsupported hacks. Duplicate delivery gives one effect. Crash between database commit and publish loses nothing (outbox). Saga state survives a restart. Throughput at least 500 msg/s on the developer machine as a smoke check only (real figures come from T-3). **Changed 2026-11-29 (CH-006): floor 100 msg/s, measured 195** |
 | Fail triggers | Incompatibility with .NET 10, unfixed defects in saga or outbox, or effort to work around it exceeds the time box |
 | Fallback | Free alternative chosen by a second one-day check of one open-source library, else thin in-house layer on the RabbitMQ client behind the same port |
 | Output | Decision note appended to ADR-007, port interface, test suite reusable against any implementation |

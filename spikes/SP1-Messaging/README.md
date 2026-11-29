@@ -2,7 +2,7 @@
 
 **Question (E1 section 3):** does MassTransit v8 on .NET 10 with RabbitMQ deliver outbox, inbox, retry and the Ordering saga well enough, or do we switch to a free alternative? (Closes OD-1, risk R-15.)
 
-Spike code. Not production code. Not part of `ShopStream.sln` or CI.
+Spike code. Not production code. Results: [RESULTS.md](RESULTS.md). Not part of `ShopStream.sln` or CI.
 
 ## What is here
 

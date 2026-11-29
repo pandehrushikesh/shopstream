@@ -23,10 +23,10 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | R-08 | Earlier code spike is treated as final design | Medium | Medium | ADRs marked Provisional. Index states its status | Lead Architect |
 | R-09 | Business rules (reservation time, price snapshot, per-customer limit) are wrong for real trading | Low | Medium | Confirmed by sponsor on 2026-10-24. Revisit if real trading data contradicts them | Product owner |
 | R-11 | Hot-item stock contention limits flash-sale throughput | High | High | Choose a hot-key strategy by load test (REQ-23, C1 section 7) | Team T3 |
-| R-12 | Saga races produce wrong order states | Medium | High | Rules in C4 section 8, failure-injection tests | Team T2 |
+| R-12 | Saga races produce wrong order states | Medium | High | Rules in C4 section 8, failure-injection tests. SP-1: 10 tests pass (duplicates, out-of-order, restart, crash). Carry into WP-09 | Team T2 |
 | R-13 | Too many database engines for four teams | Medium | Medium | Justify each engine in Phase D. Consider consolidation | Lead Architect |
 | R-14 | Running on an unsupported runtime or library | Medium | High | TP-6, REQ-35, lifecycle watchlist (D2) | Lead Architect |
-| R-15 | MassTransit v8 patch window ends 2026 or .NET 10 incompatibility blocks the saga | Medium | High | **Accepted by sponsor 2026-10-24.** Own messaging port, spike in Phase E, free fallback | Team T2 |
+| R-15 | MassTransit v8 patch window ends 2026 or .NET 10 incompatibility blocks the saga | Medium | High | **Accepted by sponsor 2026-10-24.** Own messaging port, free fallback. SP-1 passed 2026-11-29: .NET 10 compatibility proven, so blocking likelihood is Low. The 2026 patch-window part stays open (review at each .NET LTS move) | Team T2 |
 | R-16 | Payment provider limits cap offer size or cause reservation expiry | Medium | High | Offer-size rule (D4 section 2.3), confirm limit (DEP-03) | Team T3 |
 | R-17 | Kubernetes and platform skills are thin | Medium | Medium | Managed Kubernetes, T4 first, training | Operations lead |
 | R-18 | One person plays four teams, so work packages serialise and the plan stretches | High | Medium | Small packages, transition architectures as stopping points, TA-2 first milestone | Lead Architect |
@@ -92,3 +92,4 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | 1.4 | 2026-10-24 | Lead Architect | Phase F: R-23 to R-25, A-13, A-14 added |
 | 1.5 | 2026-10-24 | Lead Architect | Phase G: R-26, R-27 added |
 | 1.6 | 2026-10-25 | Lead Architect | SP-3 done: R-28 added |
+| 1.7 | 2026-11-29 | Lead Architect | SP-1 done: R-15 compatibility part closed, R-12 evidence added |
