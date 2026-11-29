@@ -22,7 +22,7 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | R-07 | Migration from the monolith disrupts live trading | Medium | High | Incremental migration with a strangler approach in Phase F. Rollback paths | Lead Architect |
 | R-08 | Earlier code spike is treated as final design | Medium | Medium | ADRs marked Provisional. Index states its status | Lead Architect |
 | R-09 | Business rules (reservation time, price snapshot, per-customer limit) are wrong for real trading | Low | Medium | Confirmed by sponsor on 2026-10-24. Revisit if real trading data contradicts them | Product owner |
-| R-11 | Hot-item stock contention limits flash-sale throughput | High | High | Choose a hot-key strategy by load test (REQ-23, C1 section 7) | Team T3 |
+| R-11 | Hot-item stock contention limits flash-sale throughput | Medium | High | SP-2 (2026-11-29): one atomic statement on one row, 1,447/s measured against 500/s needed, ADR-009 (proposed). Production proof in T-3 | Team T3 |
 | R-12 | Saga races produce wrong order states | Medium | High | Rules in C4 section 8, failure-injection tests. SP-1: 10 tests pass (duplicates, out-of-order, restart, crash). Carry into WP-09 | Team T2 |
 | R-13 | Too many database engines for four teams | Medium | Medium | Justify each engine in Phase D. Consider consolidation | Lead Architect |
 | R-14 | Running on an unsupported runtime or library | Medium | High | TP-6, REQ-35, lifecycle watchlist (D2) | Lead Architect |
@@ -39,6 +39,7 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | R-25 | Shadow comparison noise hides real defects | Medium | Medium | Agree tolerances in advance | Team T4 |
 | R-26 | Self-review becomes a rubber stamp | Medium | Medium | Checklist-based, paused review, evidence links required | Lead Architect |
 | R-27 | Governance overhead slows a one-person project | Medium | Low | Short checklist, review only at gates | Lead Architect |
+| R-29 | One hot product outgrows the single-row ceiling (about 1,400/s on a laptop), or the commit path also writes the hot row | Low | Medium | Alert on lock waits. Escalate that product to a single writer (ADR-009). Commit path must not touch the row. Prove in T-3 | Team T3 |
 | R-28 | Local rate-limit fallback divides by a wrong instance count when the gateway autoscales | Medium | Medium | Take the divisor from the deployment, refresh it (SP-3 F-4, WP-05) | Team T4 |
 | R-10 | Team boundaries T2/T3 create heavy coupling around checkout | Medium | Medium | Define the saga contract in Phase C. Revisit boundaries if the contract is chatty | Lead Architect |
 
@@ -93,3 +94,4 @@ Scoring: Likelihood and Impact on a scale of Low / Medium / High.
 | 1.5 | 2026-10-24 | Lead Architect | Phase G: R-26, R-27 added |
 | 1.6 | 2026-10-25 | Lead Architect | SP-3 done: R-28 added |
 | 1.7 | 2026-11-29 | Lead Architect | SP-1 done: R-15 compatibility part closed, R-12 evidence added |
+| 1.8 | 2026-11-29 | Lead Architect | SP-2 done: R-11 likelihood lowered, R-29 added |

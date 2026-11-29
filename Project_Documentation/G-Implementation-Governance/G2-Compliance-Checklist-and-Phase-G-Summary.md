@@ -38,7 +38,7 @@ At each gate (G1 section 7) the Architect opens this document, updates the **Sta
 | REQ-20 | Data classes enforced in logs and messages | Log review, schema review | G-2 | Not started |
 | REQ-21 | Multi-region-ready design | Design review (global ids, UTC) | G-3, G-7 | Not started |
 | REQ-22 | Versioned APIs and messages, contract tests | Contract test suite | G-3 | Not started |
-| REQ-23 | Hot-item reservations without oversell | SP-2 result, T-3 | G-5, G-6 | Not started |
+| REQ-23 | Hot-item reservations without oversell | SP-2 result, T-3 | G-5, G-6 | Spike pass 2026-11-29 (zero oversold in every run, 1,447/s on one product). ADR-009 proposed. T-3 pending |
 | REQ-24 | Liveness, readiness, correlation ids | Endpoint and trace check | G-2 | Not started |
 | REQ-25 | Gateway limits with 429 and Retry-After | SP-3, T-4 | G-1, G-2 | In progress (SP-3 pass 2026-10-25: shared limits, 429, fail-safe. Production build WP-05 and T-4 pending) |
 | REQ-26 | Services validate tokens and scopes | Test bypassing gateway | G-2 | Not started |
@@ -82,6 +82,7 @@ At each gate (G1 section 7) the Architect opens this document, updates the **Sta
 | G-0 (after TA-0) | 2026-10-24 | **Go** | CI run [40114282554](https://github.com/pandehrushikesh/shopstream/actions/runs/40114282554) green (build with warnings as errors, 25 unit and 8 integration tests, secret scan). Commit 3d8e3b7 | Advisories on transitive packages (SharpCompress, Snappier, SSH.NET) fixed by pins in `Directory.Packages.props`. Condition: remove pins when parent packages update. ADR-001 still Provisional (H1 section 8.1) |
 | G-1 (SP-3 done 2026-10-25) | 2026-10-25 | **Go for SP-3** | `spikes/SP3-RateLimiting/RESULTS.md`: shared limit 659 vs about 660, admission 18,076 vs about 18,100, reject p95 4.56 ms, outage fallback with max latency 196 ms, 7 of 7 tests | Two defects found and fixed in the spike (client timeout, breaker herd). Findings F-1 to F-6 feed WP-05. Gate G-1 closes after SP-1 |
 | G-1 (closed, SP-1) | 2026-11-29 | **Go for SP-1: keep MassTransit v8** | `spikes/SP1-Messaging/RESULTS.md`: 10 tests on real RabbitMQ and PostgreSQL (duplicates one effect, crash loses nothing, restart, out-of-order), throughput 195 msg/s against a revised floor of 100 | Criterion changed after measuring (500 to 100 msg/s, smoke only). Settings F-1 and F-2 required. Capacity at 3,000 to 4,000 msg/s not shown (T-3). ADR-007 note added. **G-1 closed** |
+| Event (before WP-10) | 2026-11-29 | **SP-2 pass, ADR-009 proposed** | `spikes/SP2-HotStock/RESULTS.md`: 19 tests; one atomic statement 1,447/s vs 500/s needed, p95 6.7 ms; Redis counter oversold up to 43 of 2,000 after counter loss | A single row written as three statements reached only 215/s. Commit must not touch the hot row (T-3). Acceptance of ADR-009 is a sponsor decision |
 
 ## 5. Phase G summary
 
@@ -119,3 +120,4 @@ R-26 and R-27 are added to A5 (v1.5). No new assumptions.
 | 0.1 | 2026-10-24 | Lead Architect | First draft |
 | 1.0 | 2026-10-24 | Lead Architect | Approved by sponsor (all three governance roles) |
 | 1.1 | 2026-11-29 | Lead Architect | G-1 closed after SP-1. REQ-17, REQ-18 status |
+| 1.2 | 2026-11-29 | Lead Architect | SP-2 event logged. REQ-23 status |

@@ -2,13 +2,14 @@
 
 **Question (E1 section 3):** which method keeps one very popular product from capping the order rate at 500 orders/s while never overselling? (Risk R-11, REQ-23. Output: ADR-009.)
 
-Spike code. Not production code. Not part of `ShopStream.sln` or CI.
+Spike code. Not production code. Results: [RESULTS.md](RESULTS.md). Not part of `ShopStream.sln` or CI.
 
-## The four candidates
+## The candidates
 
 | | Idea | Where contention goes |
 |---|---|---|
 | A single row | One atomic `UPDATE ... WHERE available >= qty`, ledger row in the same transaction | One row lock per product |
+| A2 single statement | A, but the update and the ledger insert are one SQL statement (added after the first run) | One row lock, held for one statement |
 | B buckets | Stock split into 8 rows. A reservation starts at a random bucket and moves on if it is empty | Eight row locks |
 | C Redis counter | A Lua script decrements a counter in Redis. PostgreSQL records the reservation afterwards. Counter rebuilt from the ledger if lost | Redis (single thread) |
 | D single writer | One queue and one writer per product. A batch of requests is decided in memory and written in one transaction | None (serialised by design) |
