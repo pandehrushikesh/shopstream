@@ -88,7 +88,7 @@ Rules that already apply, gathered in one place.
 |---|---|
 | Every objective O1 to O6 is covered by at least one requirement and test | Pass. Each objective has 3 to 9 requirements (D6) and evidence in G2 |
 | Every REQ has a work package (E1 section 5) and an evidence line (G2) | Pass. 35 of 35 in G2; E1 section 5 maps all groups |
-| Every ADR has a status and a reference to the documents that justify it | Pass with one open item: ADR-001 is still Provisional (see section 8.1) |
+| Every ADR has a status and a reference to the documents that justify it | Pass. The one open item, ADR-001 Provisional, was closed on 2026-11-29 (see section 8.1) |
 | Index lists every document with a status | Pass. Every document is listed |
 | RAID log has an owner for every open risk | Pass. R-01 to R-27 all have owners |
 
@@ -96,7 +96,7 @@ These five checks were run on 2026-10-24, before WP-00. The result is recorded i
 
 ### 8.1 Open item
 
-ADR-001 (microservices and polyglot persistence) is the only ADR not Accepted. Its own text says the split was validated by ADR-004, which is Accepted and approved. Recommendation: move ADR-001 to Accepted with a note that ADR-004 and ADR-006 refine it. Sponsor to confirm.
+ADR-001 (microservices and polyglot persistence) is the only ADR not Accepted. Its own text says the split was validated by ADR-004, which is Accepted and approved. Recommendation: move ADR-001 to Accepted with a note that ADR-004 and ADR-006 refine it. **Closed 2026-11-29: the sponsor accepted ADR-001.** The ADR table was also corrected to match ADR-006 (Ordering on PostgreSQL, not SQL Server).
 
 ## 9. Decisions requested from the sponsor
 

@@ -25,7 +25,7 @@ Each ADM phase produces a small set of deliverables. A phase is closed only when
 | H | Architecture Change Management | **Approved v1.0** |
 | Req. Mgmt | Requirements Management (continuous) | Active: REQ-01 to REQ-35 (B6 traces 01 to 15, C5 adds 16 to 24, D6 adds 25 to 35) |
 
-Final review (H1 section 8) passed on 2026-10-24 with one open item: ADR-001 status.
+Final review (H1 section 8) passed on 2026-10-24 with one open item: ADR-001 status. Closed on 2026-11-29: ADR-001 accepted by the sponsor.
 
 ## 3. Document register
 

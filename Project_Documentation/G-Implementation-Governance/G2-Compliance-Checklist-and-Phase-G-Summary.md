@@ -122,3 +122,4 @@ R-26 and R-27 are added to A5 (v1.5). No new assumptions.
 | 1.1 | 2026-11-29 | Lead Architect | G-1 closed after SP-1. REQ-17, REQ-18 status |
 | 1.2 | 2026-11-29 | Lead Architect | SP-2 event logged. REQ-23 status |
 | 1.3 | 2026-11-29 | Lead Architect | ADR-009 accepted by sponsor |
+| 1.4 | 2026-11-29 | Lead Architect | ADR-001 accepted by sponsor (G-0 note on ADR-001 Provisional is historical) |

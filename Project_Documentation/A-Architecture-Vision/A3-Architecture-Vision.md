@@ -179,7 +179,7 @@ flowchart TB
 
 Principles in play: PR-01 (capability services), PR-03 (one owner per data set), PR-07 (idempotency), PR-08 (async across boundaries), PR-09 (secure at every boundary).
 
-**Status of earlier decisions.** ADR-001 (microservices, polyglot persistence), ADR-002 (Keycloak) and ADR-003 (keyset pagination) predate this cycle and are **Provisional**. In particular, PR-02 requires comparing a modular monolith against the objectives before microservices are confirmed (Phase C/D).
+**Status of earlier decisions.** ADR-001 (microservices, polyglot persistence), ADR-002 (Keycloak) and ADR-003 (keyset pagination) predate this cycle and are **Provisional**. In particular, PR-02 requires comparing a modular monolith against the objectives before microservices are confirmed (Phase C/D). *Update 2026-11-29: ADR-001 and ADR-002 are now Accepted (ADR-003 was already).*
 
 ## 9. Business scenario: flash sale
 
